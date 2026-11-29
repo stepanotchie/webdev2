@@ -14,6 +14,7 @@ import com.clinic.dto.request.CreatePetRequest;
 import com.clinic.dto.request.PatchPetRequest;
 import com.clinic.dto.request.UpdatePetRequest;
 import com.clinic.dto.response.PetDTO;
+import com.clinic.exception.ConflictException;
 import com.clinic.exception.DuplicateResourceException;
 import com.clinic.exception.InvalidRequestException;
 import com.clinic.exception.ResourceNotFoundException;
@@ -21,6 +22,7 @@ import com.clinic.model.AppUser;
 import com.clinic.model.Pet;
 import com.clinic.repository.AppUserRepository;
 import com.clinic.repository.PetRepository;
+import com.clinic.repository.VaccinationRecordRepository;
 
 @Service
 @Transactional
@@ -31,10 +33,13 @@ public class PetService {
 
     private final PetRepository petRepository;
     private final AppUserRepository appUserRepository;
+    private final VaccinationRecordRepository recordRepository;
 
-    public PetService(PetRepository petRepository, AppUserRepository appUserRepository) {
+    public PetService(PetRepository petRepository, AppUserRepository appUserRepository,
+            VaccinationRecordRepository recordRepository) {
         this.petRepository = petRepository;
         this.appUserRepository = appUserRepository;
+        this.recordRepository = recordRepository;
     }
 
     public PetDTO toDTO(Pet pet) {
@@ -127,8 +132,18 @@ public class PetService {
         return toDTO(petRepository.save(pet));
     }
 
+    /**
+     * DELETE POLICY (documented in docs/week14/lecture.md): a pet that has vaccination records is NOT deleted,
+     * because those records are medical history. The caller gets 409. A pet without records is deleted (204).
+     * The database enforces the same rule with fk_vr_pet ... ON DELETE RESTRICT.
+     */
     public void delete(Long id) {
         Pet pet = getPet(id);
+        long records = recordRepository.countByPetId(id);
+        if (records > 0) {
+            throw new ConflictException("Pet '" + pet.getName() + "' (ID " + id + ") has " + records
+                    + " vaccination record(s) and cannot be deleted. Vaccination history is kept as medical history.");
+        }
         pet.getOwner().getPets().remove(pet);
         petRepository.delete(pet);
     }

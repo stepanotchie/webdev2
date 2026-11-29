@@ -9,6 +9,7 @@ authoritative versions plus the constraint-rejection tests and the view demo. Ke
 | `seed.sql` | Fictional, deterministic demo data |
 | `views.sql` | `v_pet_vaccination_report` (join) and `v_vaccine_stock_usage` (aggregate) |
 | `compare_queries.sql` | Read-only queries to compare SQL rows with API JSON and the browser |
+| `week14_evidence.sql` | Week 14: read-only before/after queries for the CRUD and workflow evidence (stock, record counts, owners, pets) |
 
 ## Execution order (MySQL 8.0.16+)
 

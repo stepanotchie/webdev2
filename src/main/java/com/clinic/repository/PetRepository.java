@@ -14,4 +14,7 @@ public interface PetRepository extends JpaRepository<Pet, Long> {
 
     // Filter used by GET /api/pets?species=...
     Page<Pet> findBySpeciesIgnoreCase(String species, Pageable pageable);
+
+    // Week 14: used by the owner delete policy (an owner that still has pets cannot be deleted)
+    long countByOwnerId(Long ownerId);
 }

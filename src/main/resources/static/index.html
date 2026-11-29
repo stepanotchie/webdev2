@@ -9,18 +9,67 @@
 <body>
   <header class="site-header">
     <h1>Pet Clinic</h1>
-    <p class="tagline">Patients, owners and vaccine stock</p>
+    <p class="tagline">Patients, owners, vaccine stock and vaccinations</p>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button class="tab" role="tab" id="tab-pets" aria-controls="panel-pets" aria-selected="true">Pets</button>
     <button class="tab" role="tab" id="tab-owners" aria-controls="panel-owners" aria-selected="false">Owners</button>
     <button class="tab" role="tab" id="tab-vaccines" aria-controls="panel-vaccines" aria-selected="false">Vaccines</button>
+    <button class="tab" role="tab" id="tab-vaccinate" aria-controls="panel-vaccinate" aria-selected="false">Vaccinate</button>
   </nav>
 
   <main>
-    <!-- PETS -->
+    <!-- ===================== PETS ===================== -->
     <section id="panel-pets" role="tabpanel" aria-labelledby="tab-pets">
+      <div class="panel-head">
+        <h2>Pets</h2>
+        <button type="button" id="pet-add">Add pet</button>
+      </div>
+
+      <p id="pets-flash" class="status" role="status" aria-live="polite" hidden></p>
+
+      <!-- Create / edit form. Hidden until "Add pet" or "Edit" is pressed. -->
+      <section id="pet-form-section" class="form-card" aria-labelledby="pet-form-title" hidden>
+        <h3 id="pet-form-title">Add pet</h3>
+        <form id="pet-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="pet-name">Name</label>
+              <input id="pet-name" name="name" maxlength="100" autocomplete="off" required aria-describedby="err-pet-name">
+              <p class="field-error" id="err-pet-name" data-error-for="name" hidden></p>
+            </div>
+            <div class="field">
+              <label for="pet-species">Species</label>
+              <input id="pet-species" name="species" list="species-options" maxlength="50" autocomplete="off" required aria-describedby="err-pet-species">
+              <p class="field-error" id="err-pet-species" data-error-for="species" hidden></p>
+            </div>
+            <div class="field">
+              <label for="pet-microchip">Microchip number</label>
+              <input id="pet-microchip" name="microChipNumber" maxlength="50" autocomplete="off" required aria-describedby="err-pet-microchip">
+              <p class="field-error" id="err-pet-microchip" data-error-for="microChipNumber" hidden></p>
+            </div>
+            <div class="field">
+              <label for="pet-owner">Owner</label>
+              <select id="pet-owner" name="ownerId" required aria-describedby="err-pet-owner">
+                <option value="">Loading owners…</option>
+              </select>
+              <p class="field-error" id="err-pet-owner" data-error-for="ownerId" hidden></p>
+            </div>
+            <div class="field">
+              <label for="pet-email">Contact email <span class="optional">(optional)</span></label>
+              <input id="pet-email" name="contactEmail" type="email" maxlength="100" autocomplete="off" aria-describedby="err-pet-email">
+              <p class="field-error" id="err-pet-email" data-error-for="contactEmail" hidden></p>
+            </div>
+          </div>
+          <p id="pet-form-status" class="status" role="alert" hidden></p>
+          <div class="form-actions">
+            <button type="submit" id="pet-submit">Save pet</button>
+            <button type="button" id="pet-cancel" class="secondary">Cancel</button>
+          </div>
+        </form>
+      </section>
+
       <form id="pet-filter" class="toolbar">
         <label>Species
           <input id="filter-species" list="species-options" placeholder="e.g. Dog" autocomplete="off">
@@ -62,7 +111,7 @@
       <div id="pets-pager" class="pager"></div>
 
       <section class="detail" aria-labelledby="detail-heading">
-        <h2 id="detail-heading">Pet details</h2>
+        <h3 id="detail-heading">Look up a pet</h3>
         <form id="lookup-form" class="toolbar">
           <label>Look up by ID
             <input id="lookup-id" inputmode="numeric" placeholder="e.g. 1" autocomplete="off">
@@ -70,35 +119,56 @@
           <button type="submit">Show pet</button>
         </form>
         <p id="detail-status" class="status" role="status" aria-live="polite" hidden></p>
-        <div id="detail-body" hidden>
-          <dl id="detail-fields" class="fields"></dl>
-          <h3>Vaccination history</h3>
-          <p id="history-status" class="status" hidden></p>
-          <div class="table-wrap">
-            <table id="history-table" hidden>
-              <thead><tr><th scope="col">Vaccine</th><th scope="col">Dose</th><th scope="col">Date given</th></tr></thead>
-              <tbody id="history-body"></tbody>
-            </table>
-          </div>
-        </div>
       </section>
     </section>
 
-    <!-- OWNERS -->
+    <!-- ===================== OWNERS ===================== -->
     <section id="panel-owners" role="tabpanel" aria-labelledby="tab-owners" hidden>
+      <div class="panel-head">
+        <h2>Owners</h2>
+        <button type="button" id="owner-add">Add owner</button>
+      </div>
+
+      <p id="owners-flash" class="status" role="status" aria-live="polite" hidden></p>
+
+      <section id="owner-form-section" class="form-card" aria-labelledby="owner-form-title" hidden>
+        <h3 id="owner-form-title">Add owner</h3>
+        <form id="owner-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="owner-username">Username</label>
+              <input id="owner-username" name="username" maxlength="50" autocomplete="off" required aria-describedby="err-owner-username">
+              <p class="field-error" id="err-owner-username" data-error-for="username" hidden></p>
+            </div>
+            <div class="field">
+              <label for="owner-email">Email</label>
+              <input id="owner-email" name="email" type="email" maxlength="100" autocomplete="off" required aria-describedby="err-owner-email">
+              <p class="field-error" id="err-owner-email" data-error-for="email" hidden></p>
+            </div>
+          </div>
+          <p id="owner-form-status" class="status" role="alert" hidden></p>
+          <div class="form-actions">
+            <button type="submit" id="owner-submit">Save owner</button>
+            <button type="button" id="owner-cancel" class="secondary">Cancel</button>
+          </div>
+        </form>
+      </section>
+
       <p id="owners-status" class="status" role="status" aria-live="polite" hidden></p>
       <div class="table-wrap">
         <table>
           <caption class="visually-hidden">Owners</caption>
-          <thead><tr><th scope="col">ID</th><th scope="col">Username</th><th scope="col">Email</th><th scope="col">Registered</th></tr></thead>
+          <thead><tr><th scope="col">ID</th><th scope="col">Username</th><th scope="col">Email</th><th scope="col">Registered</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
           <tbody id="owners-body"></tbody>
         </table>
       </div>
       <div id="owners-pager" class="pager"></div>
     </section>
 
-    <!-- VACCINES -->
+    <!-- ===================== VACCINES ===================== -->
     <section id="panel-vaccines" role="tabpanel" aria-labelledby="tab-vaccines" hidden>
+      <div class="panel-head"><h2>Vaccines</h2></div>
       <p id="vaccines-status" class="status" role="status" aria-live="polite" hidden></p>
       <div class="table-wrap">
         <table>
@@ -109,12 +179,83 @@
       </div>
       <div id="vaccines-pager" class="pager"></div>
     </section>
+
+    <!-- ===================== VACCINATE (business workflow) ===================== -->
+    <section id="panel-vaccinate" role="tabpanel" aria-labelledby="tab-vaccinate" hidden>
+      <div class="panel-head"><h2>Record a vaccination</h2></div>
+      <p class="hint">One click sends one request. The server records the dose and uses up one dose of stock in a single transaction.</p>
+
+      <p id="vaccinate-flash" class="status" role="status" aria-live="polite" hidden></p>
+
+      <section class="form-card" aria-label="Vaccination form">
+        <form id="vaccinate-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="vac-pet">Pet</label>
+              <select id="vac-pet" name="petId" required aria-describedby="err-vac-pet">
+                <option value="">Loading pets…</option>
+              </select>
+              <p class="field-error" id="err-vac-pet" data-error-for="petId" hidden></p>
+            </div>
+            <div class="field">
+              <label for="vac-vaccine">Vaccine</label>
+              <select id="vac-vaccine" name="vaccineId" required aria-describedby="err-vac-vaccine">
+                <option value="">Loading vaccines…</option>
+              </select>
+              <p class="field-error" id="err-vac-vaccine" data-error-for="vaccineId" hidden></p>
+            </div>
+            <div class="field">
+              <label for="vac-date">Date given <span class="optional">(optional, default today)</span></label>
+              <input id="vac-date" name="dateGiven" type="date" aria-describedby="err-vac-date">
+              <p class="field-error" id="err-vac-date" data-error-for="dateGiven" hidden></p>
+            </div>
+          </div>
+          <p id="vaccinate-form-status" class="status" role="alert" hidden></p>
+          <div class="form-actions">
+            <button type="submit" id="vaccinate-submit">Record vaccination</button>
+          </div>
+        </form>
+      </section>
+    </section>
   </main>
+
+  <!-- Pet details popup (replaces the old panel at the bottom of the page) -->
+  <dialog id="detail-dialog" aria-labelledby="detail-dialog-title">
+    <div class="dialog-head">
+      <h2 id="detail-dialog-title">Pet details</h2>
+      <button type="button" id="detail-close" class="secondary">Close</button>
+    </div>
+    <dl id="detail-fields" class="fields"></dl>
+    <h3>Vaccination history</h3>
+    <p id="history-status" class="status" hidden></p>
+    <div class="table-wrap">
+      <table id="history-table" hidden>
+        <thead><tr><th scope="col">Vaccine</th><th scope="col">Dose</th><th scope="col">Date given</th></tr></thead>
+        <tbody id="history-body"></tbody>
+      </table>
+    </div>
+  </dialog>
+
+  <!-- Delete confirmation. The text is filled with textContent for the selected record. -->
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form method="dialog">
+      <h2 id="confirm-title">Delete?</h2>
+      <p id="confirm-message"></p>
+      <div class="form-actions">
+        <button type="submit" id="confirm-cancel" value="cancel" class="secondary">Cancel</button>
+        <button type="submit" id="confirm-ok" value="confirm" class="danger">Delete</button>
+      </div>
+    </form>
+  </dialog>
 
   <footer class="site-footer"><span id="api-info"></span></footer>
 
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pets.js"></script>
+  <script src="js/owners.js"></script>
+  <script src="js/vaccines.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
