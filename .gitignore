@@ -7,3 +7,8 @@ target/
 # Secrets / logs
 .env
 *.log
+
+# curl cookie jars / session cookies must never be committed
+-b
+*.jar
+cookies*.txt

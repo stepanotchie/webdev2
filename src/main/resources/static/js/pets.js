@@ -19,8 +19,11 @@ function loadPets() {
       cell(pet.id), cell(pet.name), cell(pet.species), cell(pet.microChipNumber), cell(pet.ownerId),
       actionsCell(
         makeButton("Details", { label: `Show details for ${pet.name}`, onClick: () => showPet(pet.id) }),
-        makeButton("Edit", { label: `Edit ${pet.name}`, onClick: () => startEditPet(pet.id) }),
-        makeButton("Delete", { className: "secondary danger-outline", label: `Delete ${pet.name}`, onClick: (btn) => deletePet(pet, btn) }),
+        // Week 15: Edit/Delete are shown only to a MANAGER. The server enforces this too (403 for a READER).
+        ...(auth.isManager() ? [
+          makeButton("Edit", { label: `Edit ${pet.name}`, onClick: () => startEditPet(pet.id) }),
+          makeButton("Delete", { className: "secondary danger-outline", label: `Delete ${pet.name}`, onClick: (btn) => deletePet(pet, btn) }),
+        ] : []),
       ),
     ],
     goTo: (page) => { petState.page = page; loadPets(); },

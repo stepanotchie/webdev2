@@ -5,7 +5,7 @@ Content type: `application/json`
  
 ## Standard Error Response
  
-Every error (400, 404, 405, 409, 500) uses the same shape:
+Every error (400, 401, 403, 404, 405, 409, 500) uses the same shape:
  
 ```json
 {
@@ -25,9 +25,35 @@ Every error (400, 404, 405, 409, 500) uses the same shape:
 | `timestamp` | Time of the error in epoch milliseconds |
 | `errors` | List of `{ field, message }` for validation failures; `null` for all other errors |
  
+## Security (Week 15)
+
+Every `/api/**` endpoint except `/api/auth/csrf` and `/api/auth/login` (plus `/api/auth/logout` with a valid CSRF token) needs a login. The server uses a session (HttpOnly cookie `JSESSIONID`) and CSRF tokens.
+
+| Endpoint | Anonymous | READER | MANAGER | Notes |
+|---|:---:|:---:|:---:|---|
+| `GET /api/auth/csrf` | 200 | 200 | 200 | Returns `{ "headerName": "X-CSRF-TOKEN", "parameterName": "_csrf", "token": "..." }` |
+| `POST /api/auth/login` | 200 / 401 | – | – | Form fields `username`, `password`. 200 returns `{ "username", "role" }`. Needs the CSRF header |
+| `GET /api/auth/me` | 401 | 200 | 200 | `{ "username", "role" }` |
+| `POST /api/auth/logout` | needs token | 204 | 204 | Destroys the session |
+| Every `GET /api/pets`, `/api/owners`, `/api/vaccines`, `/api/pets/{id}/vaccinations` | **401** | 200 | 200 | |
+| Every `POST`, `PUT`, `PATCH`, `DELETE` under `/api` (pets, owners, `/api/vaccinations`) | **401** | **403** | 2xx | Also needs a valid CSRF header, otherwise **403** |
+
+Anonymous writes: with a valid CSRF token they get **401**; without one they get **403**, because the CSRF check runs before the login check.
+
+How to tell the two 403 apart: the `message` is `"You do not have permission to do this."` for a role problem and `"Security token missing or expired. Please try again."` for a CSRF problem. Both use the standard error shape below. 401 has `"Authentication required. Please sign in."` (or `"Invalid username or password."` for a failed login).
+
+A write from a script: fetch a token with the same cookie file, then send it:
+
+```bash
+curl -c jar -b jar http://localhost:8080/api/auth/csrf            # copy "token"
+curl -c jar -b jar -X POST http://localhost:8080/api/auth/login -H "X-CSRF-TOKEN: <token>" --data-urlencode "username=..." --data-urlencode "password=..."
+curl -c jar -b jar http://localhost:8080/api/auth/csrf            # the token is rotated after login: fetch the new one
+curl -c jar -b jar -X POST http://localhost:8080/api/owners -H "X-CSRF-TOKEN: <new token>" -H "Content-Type: application/json" -d '{"username":"demo","email":"demo@example.com"}'
+```
+
 ## CORS
  
-All `/api/**` endpoints accept cross-origin requests only from the origins listed in the `app.cors.allowed-origins` property (environment variable `CORS_ALLOWED_ORIGINS`, default `http://localhost:3000`). Methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`, all headers, credentials allowed. The bundled frontend is served by Spring Boot from the same origin as the API, so it needs no CORS entry.
+All `/api/**` endpoints accept cross-origin requests only from the origins listed in the `app.cors.allowed-origins` property (environment variable `CORS_ALLOWED_ORIGINS`, default `http://localhost:3000`). Methods `GET, POST, PUT, PATCH, DELETE, OPTIONS`, headers `Content-Type, Accept, X-CSRF-TOKEN`, credentials allowed. The bundled frontend is served by Spring Boot from the same origin as the API, so it needs no CORS entry.
  
 ## Pet Object (`PetDTO`)
  

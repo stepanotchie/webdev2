@@ -13,9 +13,12 @@ function loadOwners() {
     emptyMessage: "No owners yet.",
     makeCells: (o) => [
       cell(o.id), cell(o.username), cell(o.email), cell(o.createdAt),
+      // Week 15: row actions are shown only to a MANAGER. The server enforces this too (403 for a READER).
       actionsCell(
-        makeButton("Edit", { label: `Edit ${o.username}`, onClick: () => startEditOwner(o.id) }),
-        makeButton("Delete", { className: "secondary danger-outline", label: `Delete ${o.username}`, onClick: (btn) => deleteOwner(o, btn) }),
+        ...(auth.isManager() ? [
+          makeButton("Edit", { label: `Edit ${o.username}`, onClick: () => startEditOwner(o.id) }),
+          makeButton("Delete", { className: "secondary danger-outline", label: `Delete ${o.username}`, onClick: (btn) => deleteOwner(o, btn) }),
+        ] : []),
       ),
     ],
     goTo: (page) => { ownerState.page = page; loadOwners(); },

@@ -3,6 +3,7 @@ package com.clinic.service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +43,7 @@ public class OwnerService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('MANAGER')")
     public OwnerDTO create(OwnerRequest request) {
         String username = request.getUsername().trim();
         if (appUserRepository.existsByUsernameIgnoreCase(username)) {
@@ -53,6 +55,7 @@ public class OwnerService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('MANAGER')")
     public OwnerDTO update(Long id, OwnerRequest request) {
         AppUser owner = getOwner(id);
         String username = request.getUsername().trim();
@@ -70,6 +73,7 @@ public class OwnerService {
      * The database enforces the same rule with fk_pet_owner ... ON DELETE RESTRICT.
      */
     @Transactional
+    @PreAuthorize("hasRole('MANAGER')")
     public void delete(Long id) {
         AppUser owner = getOwner(id);
         long pets = petRepository.countByOwnerId(id);

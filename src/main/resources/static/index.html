@@ -8,15 +8,48 @@
 </head>
 <body>
   <header class="site-header">
-    <h1>Pet Clinic</h1>
-    <p class="tagline">Patients, owners, vaccine stock and vaccinations</p>
+    <div>
+      <h1>Pet Clinic</h1>
+      <p class="tagline">Patients, owners, vaccine stock and vaccinations</p>
+    </div>
+    <!-- Week 15: who is signed in + sign out. Hidden until I am signed in. -->
+    <div id="user-bar" class="user-bar" hidden>
+      <span id="user-info"></span>
+      <button type="button" id="logout-btn" class="secondary">Sign out</button>
+    </div>
   </header>
 
+  <p id="boot-status" class="status boot-status" role="status" aria-live="polite">Loading…</p>
+
+  <!-- ===================== SIGN IN (week 15) ===================== -->
+  <section id="login-section" class="form-card login-card" aria-labelledby="login-title" hidden>
+    <h2 id="login-title">Sign in</h2>
+    <p class="hint">Clinic staff only. Please sign in to see the records.</p>
+    <form id="login-form" novalidate>
+      <div class="field">
+        <label for="login-username">Username</label>
+        <input id="login-username" name="username" autocomplete="username" maxlength="50" required aria-describedby="err-login-username">
+        <p class="field-error" id="err-login-username" data-error-for="username" hidden></p>
+      </div>
+      <div class="field">
+        <label for="login-password">Password</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" maxlength="128" required aria-describedby="err-login-password">
+        <p class="field-error" id="err-login-password" data-error-for="password" hidden></p>
+      </div>
+      <p id="login-status" class="status" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="submit" id="login-submit">Sign in</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Everything below is shown only after a successful sign-in. -->
+  <div id="app-shell" hidden>
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button class="tab" role="tab" id="tab-pets" aria-controls="panel-pets" aria-selected="true">Pets</button>
     <button class="tab" role="tab" id="tab-owners" aria-controls="panel-owners" aria-selected="false">Owners</button>
     <button class="tab" role="tab" id="tab-vaccines" aria-controls="panel-vaccines" aria-selected="false">Vaccines</button>
-    <button class="tab" role="tab" id="tab-vaccinate" aria-controls="panel-vaccinate" aria-selected="false">Vaccinate</button>
+    <button class="tab" role="tab" id="tab-vaccinate" aria-controls="panel-vaccinate" aria-selected="false" data-requires-role="MANAGER" hidden>Vaccinate</button>
   </nav>
 
   <main>
@@ -24,7 +57,7 @@
     <section id="panel-pets" role="tabpanel" aria-labelledby="tab-pets">
       <div class="panel-head">
         <h2>Pets</h2>
-        <button type="button" id="pet-add">Add pet</button>
+        <button type="button" id="pet-add" data-requires-role="MANAGER" hidden>Add pet</button>
       </div>
 
       <p id="pets-flash" class="status" role="status" aria-live="polite" hidden></p>
@@ -126,7 +159,7 @@
     <section id="panel-owners" role="tabpanel" aria-labelledby="tab-owners" hidden>
       <div class="panel-head">
         <h2>Owners</h2>
-        <button type="button" id="owner-add">Add owner</button>
+        <button type="button" id="owner-add" data-requires-role="MANAGER" hidden>Add owner</button>
       </div>
 
       <p id="owners-flash" class="status" role="status" aria-live="polite" hidden></p>
@@ -218,6 +251,7 @@
       </section>
     </section>
   </main>
+  </div><!-- /#app-shell -->
 
   <!-- Pet details popup (replaces the old panel at the bottom of the page) -->
   <dialog id="detail-dialog" aria-labelledby="detail-dialog-title">
@@ -253,6 +287,7 @@
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
   <script src="js/pets.js"></script>
   <script src="js/owners.js"></script>
   <script src="js/vaccines.js"></script>

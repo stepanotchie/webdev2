@@ -46,4 +46,4 @@ $("#lookup-form").addEventListener("submit", (event) => {
 });
 
 $("#api-info").textContent = `API: ${API_BASE || "same origin (" + location.origin + ")"}`;
-selectTab("pets");
+initAuth(); // week 15: nothing loads until I know who is signed in

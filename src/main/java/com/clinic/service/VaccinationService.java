@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -74,6 +75,7 @@ public class VaccinationService {
      * stock change and the default date are decided here.
      */
     @Transactional
+    @PreAuthorize("hasRole('MANAGER')")
     public VaccinationResultDTO vaccinate(CreateVaccinationRequest request) {
         Pet pet = petRepository.findById(request.getPetId())
                 .orElseThrow(() -> new ResourceNotFoundException("Pet not found with id: " + request.getPetId()));

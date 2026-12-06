@@ -1,6 +1,11 @@
 package com.clinic.smoke;
 
+import java.net.CookieManager;
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
@@ -25,6 +30,9 @@ import com.clinic.repository.AppUserRepository;
  * Part A checks the read endpoints and the empty / not-found cases used by the frontend.
  * Part B runs a full create-read-update-patch-delete lifecycle on a temporary pet.
  * All temporary data (pet and owner) is removed at the end. Any failed check stops the run with an error.
+ *
+ * Week 15: it first logs in with SMOKE_USERNAME / SMOKE_PASSWORD (a MANAGER account, from my local .env),
+ * then fetches the CSRF token like the browser does. It also proves that an anonymous request gets 401.
  */
 @Profile("smoke")
 @Component
@@ -32,7 +40,11 @@ public class PetApiSmokeRunner implements CommandLineRunner {
 
     private final AppUserRepository appUserRepository;
     private final Environment env;
-    private final HttpClient http = HttpClient.newHttpClient();
+    // Week 15: the API needs a login now. The CookieManager keeps the session cookie between requests,
+    // exactly like a browser does. The CSRF header/token pair is added to every request by send().
+    private final HttpClient http = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
+    private String csrfHeader = "X-CSRF-TOKEN";
+    private String csrfToken = null;
     private int step = 0;
 
     public PetApiSmokeRunner(AppUserRepository appUserRepository, Environment env) {
@@ -44,8 +56,12 @@ public class PetApiSmokeRunner implements CommandLineRunner {
     public void run(String... args) throws Exception {
         banner("PET CLINIC API SMOKE TEST");
 
-        String root = "http://localhost:" + env.getProperty("local.server.port", "8080");
+        String root = "http://localhost:" + env.getProperty("local.server.port", env.getProperty("server.port", "8080"));
         String pets = root + "/api/pets";
+
+        // ---- Part 0 (week 15): anonymous access is refused, then I log in ----
+        expect("GET", pets, 401, "anonymous read of /api/pets");
+        login(root);
 
         // ---- Part A: read endpoints, empty result, not-found ----
         HttpResponse<String> r = send("GET", pets + "?page=0&size=5", null);
@@ -129,14 +145,47 @@ public class PetApiSmokeRunner implements CommandLineRunner {
     }
 
     private HttpResponse<String> send(String method, String url, String body) throws Exception {
+        return send(method, url, body, "application/json");
+    }
+
+    private HttpResponse<String> send(String method, String url, String body, String contentType) throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(url));
+        if (csrfToken != null) {
+            builder.header(csrfHeader, csrfToken); // harmless on GET, required on POST/PUT/PATCH/DELETE
+        }
         if (body != null) {
-            builder.header("Content-Type", "application/json")
+            builder.header("Content-Type", contentType)
                     .method(method, BodyPublishers.ofString(body));
         } else {
             builder.method(method, BodyPublishers.noBody());
         }
         return http.send(builder.build(), BodyHandlers.ofString());
+    }
+
+    /** GET /api/auth/csrf and remember header name + token. Needed again after login (the token is rotated). */
+    private void refreshCsrf(String root) throws Exception {
+        csrfToken = null;
+        HttpResponse<String> r = send("GET", root + "/api/auth/csrf", null);
+        check(r.statusCode() == 200, "GET /api/auth/csrf should return 200");
+        Matcher header = Pattern.compile("\"headerName\"\\s*:\\s*\"([^\"]+)\"").matcher(r.body());
+        Matcher token = Pattern.compile("\"token\"\\s*:\\s*\"([^\"]+)\"").matcher(r.body());
+        check(header.find() && token.find(), "the CSRF response should contain headerName and token");
+        csrfHeader = header.group(1);
+        csrfToken = token.group(1);
+    }
+
+    private void login(String root) throws Exception {
+        String username = env.getProperty("SMOKE_USERNAME", "clinic.manager");
+        String password = env.getProperty("SMOKE_PASSWORD");
+        check(password != null && !password.isBlank(),
+                "set SMOKE_PASSWORD (and optionally SMOKE_USERNAME) in .env: a MANAGER account is needed");
+        refreshCsrf(root);
+        String form = "username=" + URLEncoder.encode(username, StandardCharsets.UTF_8)
+                + "&password=" + URLEncoder.encode(password, StandardCharsets.UTF_8);
+        HttpResponse<String> r = send("POST", root + "/api/auth/login", form, "application/x-www-form-urlencoded");
+        report("POST /api/auth/login as " + username, r); // the password is never printed
+        check(r.statusCode() == 200, "login should return 200");
+        refreshCsrf(root); // Spring rotates the token after login
     }
 
     private static String json(String name, String species, String chip, Long ownerId) {

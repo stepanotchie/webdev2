@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -87,6 +88,7 @@ public class PetService {
         return toDTO(getPet(id));
     }
 
+    @PreAuthorize("hasRole('MANAGER')")
     public PetDTO create(CreatePetRequest request) {
         AppUser owner = findOwner(request.getOwnerId());
         if (petRepository.existsByMicroChipNumber(request.getMicroChipNumber())) {
@@ -98,6 +100,7 @@ public class PetService {
         return toDTO(petRepository.save(pet));
     }
 
+    @PreAuthorize("hasRole('MANAGER')")
     public PetDTO update(Long id, UpdatePetRequest request) {
         Pet pet = getPet(id);
         ensureMicroChipAvailable(request.getMicroChipNumber(), id);
@@ -110,6 +113,7 @@ public class PetService {
         return toDTO(petRepository.save(pet));
     }
 
+    @PreAuthorize("hasRole('MANAGER')")
     public PetDTO patch(Long id, PatchPetRequest request) {
         Pet pet = getPet(id);
         ensureMicroChipAvailable(request.getMicroChipNumber(), id);
@@ -137,6 +141,7 @@ public class PetService {
      * because those records are medical history. The caller gets 409. A pet without records is deleted (204).
      * The database enforces the same rule with fk_vr_pet ... ON DELETE RESTRICT.
      */
+    @PreAuthorize("hasRole('MANAGER')")
     public void delete(Long id) {
         Pet pet = getPet(id);
         long records = recordRepository.countByPetId(id);
