@@ -15,11 +15,32 @@ function selectTab(name) {
     $(`#tab-${key}`).setAttribute("aria-selected", String(active));
     $(`#panel-${key}`).hidden = !active;
   }
+  ["#pets-flash", "#owners-flash", "#vaccinate-flash"].forEach((sel) => {
+    const node = $(sel);
+    if (node) setStatus(node, "", "");
+  });
   loaders[name]();
 }
 
-document.querySelectorAll(".tab").forEach((tab) => {
+const tabs = Array.from(document.querySelectorAll(".tab"));
+tabs.forEach((tab) => {
   tab.addEventListener("click", () => selectTab(tab.id.replace("tab-", "")));
+  tab.addEventListener("keydown", (event) => {
+    const visibleTabs = tabs.filter((t) => !t.hidden);
+    const idx = visibleTabs.indexOf(tab);
+    if (idx < 0) return;
+    let nextIdx = -1;
+    if (event.key === "ArrowRight") nextIdx = (idx + 1) % visibleTabs.length;
+    else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + visibleTabs.length) % visibleTabs.length;
+    else if (event.key === "Home") nextIdx = 0;
+    else if (event.key === "End") nextIdx = visibleTabs.length - 1;
+    if (nextIdx >= 0) {
+      event.preventDefault();
+      const target = visibleTabs[nextIdx];
+      target.focus();
+      selectTab(target.id.replace("tab-", ""));
+    }
+  });
 });
 
 $("#pet-filter").addEventListener("submit", (event) => {

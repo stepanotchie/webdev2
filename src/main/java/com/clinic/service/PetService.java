@@ -90,25 +90,35 @@ public class PetService {
 
     @PreAuthorize("hasRole('MANAGER')")
     public PetDTO create(CreatePetRequest request) {
+        String name = normalizeRequiredText(request.getName(), "Name", 2, 100);
+        String species = normalizeRequiredText(request.getSpecies(), "Species", 1, 50);
+        String microChip = normalizeRequiredText(request.getMicroChipNumber(), "Microchip number", 1, 50);
+        String contactEmail = normalizeOptionalEmail(request.getContactEmail());
+
         AppUser owner = findOwner(request.getOwnerId());
-        if (petRepository.existsByMicroChipNumber(request.getMicroChipNumber())) {
-            throw new DuplicateResourceException(duplicateMessage(request.getMicroChipNumber()));
+        if (petRepository.existsByMicroChipNumberIgnoreCase(microChip)) {
+            throw new DuplicateResourceException(duplicateMessage(microChip));
         }
-        Pet pet = new Pet(request.getName(), request.getSpecies(), request.getMicroChipNumber());
-        pet.setContactEmail(request.getContactEmail());
+        Pet pet = new Pet(name, species, microChip);
+        pet.setContactEmail(contactEmail);
         owner.addPet(pet);
         return toDTO(petRepository.save(pet));
     }
 
     @PreAuthorize("hasRole('MANAGER')")
     public PetDTO update(Long id, UpdatePetRequest request) {
+        String name = normalizeRequiredText(request.getName(), "Name", 2, 100);
+        String species = normalizeRequiredText(request.getSpecies(), "Species", 1, 50);
+        String microChip = normalizeRequiredText(request.getMicroChipNumber(), "Microchip number", 1, 50);
+        String contactEmail = normalizeOptionalEmail(request.getContactEmail());
+
         Pet pet = getPet(id);
-        ensureMicroChipAvailable(request.getMicroChipNumber(), id);
+        ensureMicroChipAvailable(microChip, id);
         AppUser newOwner = findOwner(request.getOwnerId());
-        pet.setName(request.getName());
-        pet.setSpecies(request.getSpecies());
-        pet.setMicroChipNumber(request.getMicroChipNumber());
-        pet.setContactEmail(request.getContactEmail());
+        pet.setName(name);
+        pet.setSpecies(species);
+        pet.setMicroChipNumber(microChip);
+        pet.setContactEmail(contactEmail);
         moveToOwner(pet, newOwner);
         return toDTO(petRepository.save(pet));
     }
@@ -116,19 +126,22 @@ public class PetService {
     @PreAuthorize("hasRole('MANAGER')")
     public PetDTO patch(Long id, PatchPetRequest request) {
         Pet pet = getPet(id);
-        ensureMicroChipAvailable(request.getMicroChipNumber(), id);
+        String microChip = request.getMicroChipNumber() != null
+                ? normalizeRequiredText(request.getMicroChipNumber(), "Microchip number", 1, 50)
+                : null;
+        ensureMicroChipAvailable(microChip, id);
         AppUser newOwner = request.getOwnerId() != null ? findOwner(request.getOwnerId()) : null;
         if (request.getName() != null) {
-            pet.setName(request.getName());
+            pet.setName(normalizeRequiredText(request.getName(), "Name", 2, 100));
         }
         if (request.getSpecies() != null) {
-            pet.setSpecies(request.getSpecies());
+            pet.setSpecies(normalizeRequiredText(request.getSpecies(), "Species", 1, 50));
         }
-        if (request.getMicroChipNumber() != null) {
-            pet.setMicroChipNumber(request.getMicroChipNumber());
+        if (microChip != null) {
+            pet.setMicroChipNumber(microChip);
         }
         if (request.getContactEmail() != null) {
-            pet.setContactEmail(request.getContactEmail());
+            pet.setContactEmail(normalizeOptionalEmail(request.getContactEmail()));
         }
         if (newOwner != null) {
             moveToOwner(pet, newOwner);
@@ -171,9 +184,26 @@ public class PetService {
     }
 
     private void ensureMicroChipAvailable(String microChipNumber, Long id) {
-        if (microChipNumber != null && petRepository.existsByMicroChipNumberAndIdNot(microChipNumber, id)) {
+        if (microChipNumber != null && petRepository.existsByMicroChipNumberIgnoreCaseAndIdNot(microChipNumber, id)) {
             throw new DuplicateResourceException(duplicateMessage(microChipNumber));
         }
+    }
+
+    private String normalizeRequiredText(String raw, String fieldLabel, int minLen, int maxLen) {
+        String trimmed = raw == null ? "" : raw.trim();
+        if (trimmed.length() < minLen || trimmed.length() > maxLen) {
+            throw new InvalidRequestException(
+                    fieldLabel + " must be between " + minLen + " and " + maxLen + " characters");
+        }
+        return trimmed;
+    }
+
+    private String normalizeOptionalEmail(String rawEmail) {
+        if (rawEmail == null) {
+            return null;
+        }
+        String trimmed = rawEmail.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private String duplicateMessage(String microChipNumber) {

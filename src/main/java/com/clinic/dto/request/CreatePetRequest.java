@@ -25,6 +25,7 @@ public class CreatePetRequest {
     private Long ownerId;
 
     @Email(message = "Invalid email format")
+    @Size(max = 100, message = "Contact email must not exceed 100 characters")
     private String contactEmail;
 
     public CreatePetRequest() {

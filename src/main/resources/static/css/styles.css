@@ -50,7 +50,7 @@ body {
 .site-header h1 { margin: 0; font-size: 1.75rem; letter-spacing: -0.01em; }
 .tagline { margin: 0.1rem 0 0; color: var(--muted); }
 
-.tabs { display: flex; gap: 0.25rem; max-width: 62rem; margin: 1rem auto 0; padding: 0 1.25rem; border-bottom: 1px solid var(--line); }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; max-width: 62rem; margin: 1rem auto 0; padding: 0 1.25rem; border-bottom: 1px solid var(--line); }
 .tab {
   background: none; color: var(--muted); border: 0; border-bottom: 3px solid transparent;
   padding: 0.6rem 1rem; font: inherit; cursor: pointer;
@@ -64,7 +64,7 @@ main { max-width: 62rem; margin: 0 auto; padding: 1.25rem; }
 
 input, select {
   font: inherit; color: var(--ink); background: var(--surface);
-  border: 1px solid var(--line); border-radius: 6px; padding: 0.45rem 0.6rem; min-width: 9rem;
+  border: 1px solid var(--line); border-radius: 6px; padding: 0.45rem 0.6rem; min-width: 9rem; max-width: 100%;
 }
 
 button {
@@ -137,3 +137,10 @@ dialog h2 { margin-top: 0; font-size: 1.2rem; }
 .user-bar { display: flex; align-items: center; gap: 0.75rem; padding-top: 0.5rem; }
 .login-card { max-width: 26rem; margin: 2rem auto; }
 .boot-status { max-width: 62rem; margin: 1rem auto; }
+
+@media (max-width: 520px) {
+  .site-header, .tabs, main, .site-footer { padding-left: 0.85rem; padding-right: 0.85rem; }
+  .toolbar label { width: 100%; }
+  .form-grid { grid-template-columns: 1fr; }
+  .panel-head { flex-wrap: wrap; }
+}

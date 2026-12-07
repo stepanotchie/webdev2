@@ -12,6 +12,11 @@ public interface PetRepository extends JpaRepository<Pet, Long> {
 
     boolean existsByMicroChipNumberAndIdNot(String microChipNumber, Long id);
 
+    // MySQL default collation compares strings case-insensitively, so friendly duplicate checks match it.
+    boolean existsByMicroChipNumberIgnoreCase(String microChipNumber);
+
+    boolean existsByMicroChipNumberIgnoreCaseAndIdNot(String microChipNumber, Long id);
+
     // Filter used by GET /api/pets?species=...
     Page<Pet> findBySpeciesIgnoreCase(String species, Pageable pageable);
 

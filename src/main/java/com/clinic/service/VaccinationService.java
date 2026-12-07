@@ -3,7 +3,8 @@ package com.clinic.service;
 import java.time.LocalDate;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,18 +25,31 @@ import com.clinic.repository.VaccineRepository;
 @Transactional(readOnly = true)
 public class VaccinationService {
 
+    private static final VaccinationPostWriteHook NO_OP_HOOK = () -> {
+    };
+
     private final VaccinationRecordRepository recordRepository;
     private final PetRepository petRepository;
     private final VaccineRepository vaccineRepository;
-    private final boolean failAfterWrite;
+    private final VaccinationPostWriteHook postWriteHook;
 
     public VaccinationService(VaccinationRecordRepository recordRepository, PetRepository petRepository,
-            VaccineRepository vaccineRepository,
-            @Value("${app.workflow.fail-after-write:false}") boolean failAfterWrite) {
+            VaccineRepository vaccineRepository) {
+        this(recordRepository, petRepository, vaccineRepository, NO_OP_HOOK);
+    }
+
+    @Autowired
+    public VaccinationService(VaccinationRecordRepository recordRepository, PetRepository petRepository,
+            VaccineRepository vaccineRepository, ObjectProvider<VaccinationPostWriteHook> hookProvider) {
+        this(recordRepository, petRepository, vaccineRepository, hookProvider.getIfAvailable(() -> NO_OP_HOOK));
+    }
+
+    VaccinationService(VaccinationRecordRepository recordRepository, PetRepository petRepository,
+            VaccineRepository vaccineRepository, VaccinationPostWriteHook postWriteHook) {
         this.recordRepository = recordRepository;
         this.petRepository = petRepository;
         this.vaccineRepository = vaccineRepository;
-        this.failAfterWrite = failAfterWrite;
+        this.postWriteHook = postWriteHook != null ? postWriteHook : NO_OP_HOOK;
     }
 
     /**
@@ -58,21 +72,17 @@ public class VaccinationService {
      * write 1: vaccine.stock_doses = stock_doses - 1 (UPDATE)
      * write 2: a new vaccination_record row (INSERT)
      * Either both are committed or neither is. Any RuntimeException thrown from
-     * this method (a business
-     * conflict, a constraint violation, or the simulated failure below) makes
-     * Spring roll the whole
-     * transaction back. The frontend calls ONE endpoint and never orchestrates two
-     * writes itself.
+     * this method (a business conflict, a constraint violation, or a test post-write hook)
+     * makes Spring roll the whole transaction back. The frontend calls ONE endpoint and
+     * never orchestrates two writes itself.
      *
      * Concurrency: the vaccine row is read with SELECT ... FOR UPDATE
-     * (findByIdForUpdate). Two clients
-     * vaccinating with the last dose are serialized: the second one waits, then
-     * sees stock 0 and gets 409.
+     * (findByIdForUpdate). Two clients vaccinating with the last dose are serialized:
+     * the second one waits, then sees stock 0 and gets 409.
      * The same lock also protects the "next dose number" calculation.
      *
      * Server authority: the client sends only petId, vaccineId and an optional
-     * date. The dose number, the
-     * stock change and the default date are decided here.
+     * date. The dose number, the stock change and the default date are decided here.
      */
     @Transactional
     @PreAuthorize("hasRole('MANAGER')")
@@ -95,15 +105,11 @@ public class VaccinationService {
         // write 1: use up one dose (sent to MySQL by the flush below)
         vaccine.setStockDoses(vaccine.getStockDoses() - 1);
         // write 2: insert the record. saveAndFlush sends BOTH SQL statements to MySQL
-        // right now, still inside
-        // the open transaction, so a later failure really has something to roll back.
+        // right now, still inside the open transaction, so a later failure really has something to roll back.
         VaccinationRecord record = recordRepository.saveAndFlush(pet.vaccinate(vaccine, date, doseNumber));
 
-        // Test hook for the rollback evidence (off by default). It fails AFTER both
-        // writes were flushed.
-        if (failAfterWrite) {
-            throw new IllegalStateException("Simulated failure after both writes (app.workflow.fail-after-write=true)");
-        }
+        // Test-only hook (no-op in normal runtime). Allows integration tests to fail AFTER both writes flushed.
+        postWriteHook.afterFlush();
 
         return new VaccinationResultDTO(toDTO(record, pet.getId(), vaccine), vaccine.getStockDoses());
     }

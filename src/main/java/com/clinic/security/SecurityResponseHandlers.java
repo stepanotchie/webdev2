@@ -6,6 +6,9 @@ import java.nio.charset.StandardCharsets;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -20,9 +23,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class SecurityResponseHandlers {
 
+    private static final Logger log = LoggerFactory.getLogger(SecurityResponseHandlers.class);
+
     /** 401: no valid login. Used by the filter chain for anonymous requests to protected URLs. */
     public void unauthorized(HttpServletRequest request, HttpServletResponse response,
             AuthenticationException ex) throws IOException {
+        log.warn("category=UNAUTHENTICATED op=\"{}\"", MDC.get(ApiRequestIdFilter.MDC_OPERATION));
         writeError(response, 401, "Authentication required. Please sign in.");
     }
 
@@ -30,8 +36,10 @@ public class SecurityResponseHandlers {
     public void forbidden(HttpServletRequest request, HttpServletResponse response,
             AccessDeniedException ex) throws IOException {
         if (ex instanceof CsrfException) {
+            log.warn("category=CSRF_REJECTED op=\"{}\"", MDC.get(ApiRequestIdFilter.MDC_OPERATION));
             writeError(response, 403, "Security token missing or expired. Please try again.");
         } else {
+            log.warn("category=ACCESS_DENIED op=\"{}\"", MDC.get(ApiRequestIdFilter.MDC_OPERATION));
             writeError(response, 403, "You do not have permission to do this.");
         }
     }
@@ -52,6 +60,7 @@ public class SecurityResponseHandlers {
      */
     public void loginFailure(HttpServletRequest request, HttpServletResponse response,
             AuthenticationException ex) throws IOException {
+        log.warn("category=LOGIN_FAILURE op=\"{}\"", MDC.get(ApiRequestIdFilter.MDC_OPERATION));
         writeError(response, 401, "Invalid username or password.");
     }
 
