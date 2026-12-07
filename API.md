@@ -5,7 +5,9 @@ Content type: `application/json`
  
 ## Standard Error Response
  
-Every error (400, 401, 403, 404, 405, 409, 500) uses the same shape:
+Every error (400, 401, 403, 404, 405, 409, 500) uses the same shape, and every response includes an `X-Request-Id` header for log correlation (no stack traces or secrets are ever returned).
+
+Public liveness endpoint: `GET /actuator/health` returns `200 {"status":"UP"}` without exposing database URLs or internals (`show-details=never`). It proves the application and database pool are reachable; it does not verify business workflows.
  
 ```json
 {
@@ -188,11 +190,11 @@ Creates a new pet for an existing owner.
  
 | Field | Type | Required | Validation |
 |---|---|---|---|
-| `name` | String | Yes | `@NotBlank`, `@Size(min = 2, max = 100)` |
-| `species` | String | Yes | `@NotBlank`, `@Size(max = 50)` |
-| `microChipNumber` | String | Yes | `@NotBlank`, `@Size(max = 50)`, must be unique |
+| `name` | String | Yes | `@NotBlank`, trimmed length 2–100 (`@Size(min = 2, max = 100)`) |
+| `species` | String | Yes | `@NotBlank`, trimmed, `@Size(max = 50)` |
+| `microChipNumber` | String | Yes | `@NotBlank`, trimmed, `@Size(max = 50)`, unique (case-insensitive) |
 | `ownerId` | Long | Yes | `@NotNull`, `@Min(1)`, owner must exist |
-| `contactEmail` | String | No | `@Email` |
+| `contactEmail` | String | No | `@Email`, `@Size(max = 100)`; blank string normalized to `null` |
  
 ### Response Codes
  
@@ -292,11 +294,11 @@ Partially updates a pet: only the fields sent in the body are changed.
  
 | Field | Type | Required | Validation |
 |---|---|---|---|
-| `name` | String | No | `@Size(min = 2, max = 100)` |
-| `species` | String | No | `@Size(min = 1, max = 50)` |
-| `microChipNumber` | String | No | `@Size(min = 1, max = 50)`, must be unique |
+| `name` | String | No | Trimmed length 2–100 (`@Size(min = 2, max = 100)`) |
+| `species` | String | No | Trimmed, `@Size(min = 1, max = 50)` |
+| `microChipNumber` | String | No | Trimmed, `@Size(min = 1, max = 50)`, unique (case-insensitive) |
 | `ownerId` | Long | No | `@Min(1)`, owner must exist |
-| `contactEmail` | String | No | `@Email` |
+| `contactEmail` | String | No | `@Email`, `@Size(max = 100)`; blank string clears to `null` |
  
 ### Response Codes
  
@@ -459,7 +461,7 @@ The client **cannot** send `doseNumber`, a stock value, or an id. The server cal
 | `400 Bad Request` | Missing id, id < 1, future date, malformed JSON | unchanged |
 | `404 Not Found` | Pet or vaccine does not exist | unchanged |
 | `409 Conflict` | Vaccine is out of stock (`stock_doses = 0`) | unchanged |
-| `500 Internal Server Error` | Unexpected failure **after** the writes (only reproducible with `FAIL_AFTER_WRITE=true`) | **rolled back**: stock and record count are unchanged |
+| `500 Internal Server Error` | Unexpected failure **after** the writes (in tests via `TestVaccinationPostWriteHook`; disabled in production builds) | **rolled back**: stock and record count are unchanged |
 
 ## `409` in week 14 (summary)
 

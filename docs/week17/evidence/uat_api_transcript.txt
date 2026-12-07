@@ -1,0 +1,104 @@
+UAT API transcript - packaged jar (prod profile) vs MySQL webdev2_clinic
+Run: 2026-12-07T10:38:22Z   App: java -jar target/clinic-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod
+================================================================
+
+== UAT1 anonymous protection ==
+GET /api/pets        -> 401
+GET /api/auth/me     -> 401
+GET /                -> 200  (serves sign-in page)
+POST /api/pets (anon, no CSRF) -> 403
+
+== manager login ==
+{"username":"clinic.manager","role":"MANAGER"}
+me: {"username":"clinic.manager","role":"MANAGER"}
+
+== UAT2 authorized CRUD ==
+-- owners page:
+{"content":[{"id":3,"username":"ana.reyes","email":"ana.reyes@example.com","createdAt":"2026-11-25"},{"id":2,"username":"juan.delacruz","email":"juan.delacruz@example.com","createdAt":"2026-11-25"},{"id":1,"username":"maria.santos","email":"maria.santos@example.com","createdAt":"2026-11-25"},{"id":7,"username":"stephanie.deleon","email":"stepanot123@example.com","createdAt":"2026-12-06"}],"empty":
+-- create pet:
+{"id":11,"name":"UAT Release Pup","species":"Dog","microChipNumber":"UAT-W17-001","ownerId":1,"contactEmail":"uat@example.com"}
+-- read back 11:
+{"id":11,"name":"UAT Release Pup","species":"Dog","microChipNumber":"UAT-W17-001","ownerId":1,"contactEmail":"uat@example.com"}
+-- patch contactEmail:
+{"id":11,"name":"UAT Release Pup","species":"Dog","microChipNumber":"UAT-W17-001","ownerId":1,"contactEmail":"uat2@example.com"}
+-- duplicate microChipNumber -> 409 (expect 409)
+-- blank required fields -> 400 (expect 400)
+-- DELETE pet 1 (has vaccination history) -> 409 (expect 409)
+-- DELETE created pet 11 -> 204 (expect 204)
+-- confirm gone -> 404 (expect 404)
+
+== UAT3 read-only denial (clinic.reader) ==
+{"username":"clinic.reader","role":"READER"}
+reader me: {"username":"clinic.reader","role":"READER"}
+reader GET /api/pets?page=0&size=2 -> 200
+reader POST /api/pets -> 403
+reader PATCH /api/pets/8 -> 403
+reader DELETE /api/pets/8 -> 403
+reader POST /api/vaccinations -> 403
+reader POST /api/owners -> 403
+
+== UAT4 filter / pagination / report ==
+-- GET /api/pets?species=dog&page=0&size=2&sort=name&direction=asc:
+-- page=1 same query:
+-- filter species=Rabbit:
+-- vaccination history report GET /api/pets/1/vaccinations:
+[{"id":1,"petId":1,"vaccineId":1,"vaccineName":"Rabies","dateGiven":"2026-01-10","doseNumber":1},{"id":2,"petId":1,"vaccineId":2,"vaccineName":"DHPP","dateGiven":"2026-01-10","doseNumber":1},{"id":3,"petId":1,"vaccineId":2,"vaccineName":"DHPP","dateGiven":"2026-02-07","doseNumber":2}]
+-- vaccines list (stock report):
+{"content":[{"id":4,"name":"Bordetella","stockDoses":0},{"id":2,"name":"DHPP","stockDoses":18},{"id":3,"name":"FVRCP","stockDoses":12},{"id":1,"name":"Rabies","stockDoses":25}],"empty":false,"first":true,"last":true,"number":0,"numberOfElements":4,"pageable":{"offset":0,"pageNumber":0,"pageSize":20,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":20,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":4,"totalPages":1}-- GET /api/pets?species=dog&page=0&size=2&sort=name&direction=asc:
+{"content":[{"id":1,"name":"Buddy","species":"Dog","microChipNumber":"MC-1001","ownerId":1,"contactEmail":"maria.santos@example.com"},{"id":3,"name":"Coco","species":"Dog","microChipNumber":"MC-1007","ownerId":1,"contactEmail":null}],"empty":false,"first":true,"last":false,"number":0,"numberOfElements":2,"pageable":{"offset":0,"pageNumber":0,"pageSize":2,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":2,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":4,"totalPages":2}
+
+-- same query page=1:
+{"content":[{"id":4,"name":"Max","species":"Dog","microChipNumber":"MC-1003","ownerId":2,"contactEmail":null},{"id":7,"name":"Rocky","species":"Dog","microChipNumber":"MC-1005","ownerId":3,"contactEmail":null}],"empty":false,"first":false,"last":true,"number":1,"numberOfElements":2,"pageable":{"offset":2,"pageNumber":1,"pageSize":2,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":2,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":4,"totalPages":2}
+
+-- species=rabbit:
+{"content":[{"id":8,"name":"Bella","species":"Rabbit","microChipNumber":"MC-1006","ownerId":3,"contactEmail":null}],"empty":false,"first":true,"last":true,"number":0,"numberOfElements":1,"pageable":{"offset":0,"pageNumber":0,"pageSize":20,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":20,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":1,"totalPages":1}
+
+== UAT5 business transaction: success, then out-of-stock rejection ==
+-- DB before:
+id	name	stock_doses
+2	DHPP	18
+4	Bordetella	0
+recs
+6
+-- POST /api/vaccinations {petId:5, vaccineId:2} (DHPP, in stock):
+{"record":{"id":7,"petId":5,"vaccineId":2,"vaccineName":"DHPP","dateGiven":"2026-12-07","doseNumber":1},"remainingStock":17}
+-- DB after success:
+id	name	stock_doses
+2	DHPP	17
+recs
+7
+pet_id	vaccine_id	dose_number	date_given
+5	2	1	2026-12-07
+-- POST /api/vaccinations {petId:5, vaccineId:4} (Bordetella, stock=0):
+{"status":409,"message":"Vaccine 'Bordetella' is out of stock. No vaccination was recorded.","timestamp":1796640078006,"errors":null} HTTP 409
+-- DB after rejected attempt (must equal post-success state):
+id	name	stock_doses
+4	Bordetella	0
+recs
+7
+milo_bordetella
+0
+
+== UAT6 logout + restart persistence ==
+-- POST /api/auth/logout -> 204
+-- GET /api/auth/me after logout -> 401 (expect 401)
+-- GET /api/pets after logout -> 401 (expect 401)
+-- DB state before restart (vaccination_record for pet 5, vaccine stock):
+pet_id	vaccine_id	dose_number	date_given
+5	2	1	2026-12-07
+id	stock_doses
+2	17
+
+== UAT6 (continued): after full process restart ==
+-- startup: [app] com.clinic.ClinicApplication - Started ClinicApplication in 17.986 seconds (process running for 19.656)
+-- health: {"groups":["liveness","readiness"],"status":"UP"}
+-- re-login me: {"username":"clinic.manager","role":"MANAGER"}
+-- vaccination history of pet 5 after restart:
+[{"id":7,"petId":5,"vaccineId":2,"vaccineName":"DHPP","dateGiven":"2026-12-07","doseNumber":1}]
+-- DB confirms persisted row + decremented stock:
+pet_id	vaccine_id	dose_number	date_given
+5	2	1	2026-12-07
+id	stock_doses
+2	17
+pets
+8
