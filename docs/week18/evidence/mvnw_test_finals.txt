@@ -1,0 +1,8 @@
+FINAL test run - branch finals (identical tree to week17 @ 8c16858), 2026-12-07T12:54:31Z
+Command: .\mvnw.cmd test
+===================================================================
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 47.23 s -- in com.clinic.api.SecurityAndApiIntegrationTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.201 s -- in com.clinic.mysql.VaccinationMySqlIntegrationTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.518 s -- in com.clinic.service.OwnerServiceTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.754 s -- in com.clinic.service.PetServiceTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.392 s -- in com.clinic.service.VaccinationServiceTest
