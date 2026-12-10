@@ -10,16 +10,16 @@
 
 | Time | Chapter | Covers |
 |---|---|---|
-| 0:00–2:00 | Identity & what I built | student ID, Pet Clinic overview, `finals` branch, `week18` folder |
-| 2:00–5:00 | How a request travels through the app | `api.js` → security filter → `PetController` → `PetService` → `PetRepository` → MySQL |
-| 5:00–8:00 | Database design (INFOMAN1) | five tables, PK/FK/CHECK constraints, delete policy, report view with LEFT JOIN |
-| 8:00–13:00 | Live app demo | login, pets filter/sort/pagination, pet details, create/edit, delete-policy refusal vs allowed delete |
-| 13:00–16:00 | Security proof via API | anonymous 401, CSRF token rotation (stale 403 vs fresh 200), reader-role 403s, logout → 401 |
-| 16:00–19:30 | Vaccination transaction & savepoints | atomic record + stock −1, out-of-stock 409 with zero DB change, MySQL verification, SQL `SAVEPOINT`/`ROLLBACK TO`/`ROLLBACK` demo |
-| 19:30–22:00 | Database users & least privilege | `clinic_app`/`clinic_report`/`clinic_backup`/`clinic_restore*` grants, denied DDL (1142) and CHECK (3819), revoke/restore evidence |
-| 22:00–24:30 | Tests & release | `mvnw test` 21/21, fixed 500→409 defect, packaged `java -jar` start, env var names |
-| 24:30–26:30 | Backup & restore proof | `mysqldump` → `webdev2_clinic_restore_check` → counts/views/constraints → app on `clinic_restore_app` |
-| 26:30–28:00 | Wrap-up & limitations | sole contribution, same-origin monolith tradeoff, honest limits, thank you |
+| 0:00–1:00 | Identity & what I built | student ID, Pet Clinic overview, `finals` branch, `week18` folder |
+| 1:00–3:15 | How a request travels through the app | `api.js` → security filter → `PetController` → `PetService` → `PetRepository` → MySQL |
+| 3:15–7:40 | Database design (INFOMAN1) | five tables, PK/FK/CHECK constraints, delete policy, report view with LEFT JOIN |
+| 7:47–20:38 | Live app demo | login, pets filter/sort/pagination, pet details, create/edit, delete-policy refusal vs allowed delete |
+| 20:45–30:50 | Security proof via API | anonymous 401, CSRF token rotation (stale 403 vs fresh 200), reader-role 403s, logout → 401 |
+| 30:50–44:28 | Vaccination transaction & savepoints | atomic record + stock −1, out-of-stock 409 with zero DB change, MySQL verification, SQL `SAVEPOINT`/`ROLLBACK TO`/`ROLLBACK` demo |
+| 44:30–47:18 | Database users & least privilege | `clinic_app`/`clinic_report`/`clinic_backup`/`clinic_restore*` grants, denied DDL (1142) and CHECK (3819), revoke/restore evidence |
+| 48:56–52:28 | Tests & release | `mvnw test` 21/21, fixed 500→409 defect, packaged `java -jar` start, env var names |
+| 52:30–55:10 | Backup & restore proof | `mysqldump` → `webdev2_clinic_restore_check` → counts/views/constraints → app on `clinic_restore_app` |
+| 55:11–56:45 | Wrap-up & limitations | sole contribution, same-origin monolith tradeoff, honest limits, thank you |
 
 ## Document index
 

@@ -28,7 +28,7 @@
 - [x] Video uploaded to YouTube as **Unlisted** (not private/public). — https://youtu.be/zftFuuU2Jcg
 - [ ] Playback verified in a signed-out/private browser window.
 - [ ] Audio audible; narration intelligible; on-screen text/code readable at 1080p.
-- [ ] Timestamp index in `submission.md` matches actual video chapters.
+- [x] Timestamp index in `submission.md` matches actual video chapters (10 chapters, 0:00–56:45).
 - [ ] Video demonstrates the `finals` branch build (`clinic-0.0.1-SNAPSHOT.jar`); no passwords visible anywhere (terminal, screenshots, docs).
 
 ## Requirement → document/timestamp map
