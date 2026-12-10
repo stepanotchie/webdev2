@@ -4,7 +4,7 @@
 **Repository:** https://github.com/stepanotchie/webdev2
 **Final branch:** `finals` → https://github.com/stepanotchie/webdev2/tree/finals (created from `week17` @ `8c16858`; identical tree, docs/week18 added)
 **Paired INFOMAN1 release:** https://github.com/stepanotchie/infoman1/tree/main/week18 (database bundle `week18/release/`: `schema/seed/views/week15_auth.sql` byte-identical to this repo's `db/`; `access_control.sql` is the expanded sanitized privilege template)
-**Unlisted walkthrough video:** `PASTE_YOUTUBE_UNLISTED_URL_HERE` — timestamp index below; verify signed-out playback before submitting.
+**Unlisted walkthrough video:** https://youtu.be/zftFuuU2Jcg — "Pet Clinic - Full-Stack Release and Walkthrough"; timestamp index below; verify signed-out playback before submitting.
 
 ## Timestamp index (combined WEBDEV2 + INFOMAN1 video)
 

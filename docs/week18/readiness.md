@@ -25,7 +25,7 @@
 
 ## Video check (to complete at upload)
 
-- [ ] Video uploaded to YouTube as **Unlisted** (not private/public).
+- [x] Video uploaded to YouTube as **Unlisted** (not private/public). — https://youtu.be/zftFuuU2Jcg
 - [ ] Playback verified in a signed-out/private browser window.
 - [ ] Audio audible; narration intelligible; on-screen text/code readable at 1080p.
 - [ ] Timestamp index in `submission.md` matches actual video chapters.
